@@ -9,7 +9,6 @@ class LibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Library'), elevation: 0),
       body: Padding(
         padding: const EdgeInsets.all(8.0),
         child: GridView.builder(
@@ -25,11 +24,10 @@ class LibraryScreen extends StatelessWidget {
             return LibraryCell(
               book: book,
               onTap: () {
-                Navigator.push(
+                Navigator.pushNamed(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => DetailScreen(book: book),
-                  ),
+                  '/details',
+                  arguments: book,
                 );
               },
             );

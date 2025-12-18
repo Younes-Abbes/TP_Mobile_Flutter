@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'models/book.dart';
+import 'services/basket_manager.dart';
 
 // Global quantity tracker
 class StockManager {
@@ -30,11 +31,69 @@ class DetailScreen extends StatefulWidget {
 
 class _DetailScreenState extends State<DetailScreen> {
   late int stockLeft;
+  final BasketManager _basketManager = BasketManager();
+  bool _isBasketLoaded = false;
 
   @override
   void initState() {
     super.initState();
     stockLeft = StockManager.getStock(widget.book.name);
+    _basketManager.addListener(_onBasketChanged);
+    _loadBasket();
+  }
+
+  Future<void> _loadBasket() async {
+    await _basketManager.ensureLoaded();
+    if (mounted) {
+      setState(() {
+        _isBasketLoaded = true;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _basketManager.removeListener(_onBasketChanged);
+    super.dispose();
+  }
+
+  void _onBasketChanged() {
+    setState(() {});
+  }
+
+  Future<void> _handleAddToBasket() async {
+    await _basketManager.addToBasket(widget.book);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${widget.book.name} added to basket!'),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          action: SnackBarAction(
+            label: 'VIEW',
+            textColor: Colors.white,
+            onPressed: () {
+              Navigator.pushNamed(context, '/basket');
+            },
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleRemoveFromBasket() async {
+    await _basketManager.removeFromBasket(widget.book);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${widget.book.name} removed from basket'),
+          backgroundColor: Colors.orange,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   void _handlePurchase() {
@@ -48,6 +107,7 @@ class _DetailScreenState extends State<DetailScreen> {
           content: Text('Successfully purchased ${widget.book.name}!'),
           backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
           action: SnackBarAction(
             label: 'OK',
             textColor: Colors.white,
@@ -61,6 +121,7 @@ class _DetailScreenState extends State<DetailScreen> {
           content: Text('Out of stock!'),
           backgroundColor: Colors.red,
           behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
         ),
       );
     }
@@ -200,6 +261,60 @@ class _DetailScreenState extends State<DetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 32),
+                  // Action Buttons
+                  Row(
+                    children: [
+                      // Add/Remove from Basket Button
+                      Expanded(
+                        flex: 2,
+                        child: SizedBox(
+                          height: 56,
+                          child: _basketManager.isInBasket(widget.book)
+                              ? OutlinedButton.icon(
+                                  onPressed: _handleRemoveFromBasket,
+                                  icon: const Icon(Icons.remove_shopping_cart),
+                                  label: const Text(
+                                    'Remove from Basket',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.orange,
+                                    side: const BorderSide(
+                                      color: Colors.orange,
+                                      width: 2,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                )
+                              : ElevatedButton.icon(
+                                  onPressed: _handleAddToBasket,
+                                  icon: const Icon(Icons.add_shopping_cart),
+                                  label: const Text(
+                                    'Add to Basket',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: colorScheme.secondary,
+                                    foregroundColor: colorScheme.onSecondary,
+                                    elevation: 4,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
                   // Purchase Button
                   SizedBox(
                     width: double.infinity,
